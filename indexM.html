@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales Dashboard</title>
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f6f4; --surface:#ffffff; --border:#e4e4df; --grid:#ececE8;
+  --text:#191919; --text2:#666666; --accent:#257de0; --track:#e9e9e4;
+  --good:#008a17; --warn:#b36b00; --bad:#c9302c;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#6a4ce2;
+  --ref:#8a8a85;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#101010; --surface:#191919; --border:#2c2c2a; --grid:#262624;
+    --text:#efefef; --text2:#9c9c9c; --accent:#338ced; --track:#2b2b29;
+    --good:#0aac23; --warn:#e0a030; --bad:#eb6263;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#9887ef;
+    --ref:#7d7d78;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#101010; --surface:#191919; --border:#2c2c2a; --grid:#262624;
+  --text:#efefef; --text2:#9c9c9c; --accent:#338ced; --track:#2b2b29;
+  --good:#0aac23; --warn:#e0a030; --bad:#eb6263;
+  --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#9887ef;
+  --ref:#7d7d78;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0;letter-spacing:-.01em}
+.sub{color:var(--text2);font-size:12.5px;margin-top:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button,select,input{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:16px}
+.filters label{display:flex;flex-direction:column;font-size:11.5px;color:var(--text2);gap:3px}
+.banner{padding:10px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);margin-bottom:14px;font-size:13px;display:none}
+.banner.show{display:block}
+.banner.err{border-color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:12px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .l{color:var(--text2);font-size:12px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .n{color:var(--text2);font-size:11.5px;margin-top:2px}
+.target{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px}
+.target h3{margin:0 0 8px;font-size:13px;font-weight:600}
+.bar{height:10px;border-radius:5px;background:var(--track);overflow:hidden;position:relative}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.tmeta{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--text2)}
+.tmeta b{color:var(--text);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.grid .wide{grid-column:1/-1}
+.card h2{font-size:14px;margin:0 0 2px;font-weight:600}
+.card .hint{color:var(--text2);font-size:12px;margin:0 0 10px}
+.cv{position:relative;height:280px}
+.cv.tall{height:340px}
+.tablecard{overflow:hidden}
+.tbar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tw{overflow:auto;max-height:460px;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:7px 10px;text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+th{position:sticky;top:0;background:var(--surface);color:var(--text2);font-weight:600;cursor:pointer;user-select:none}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+td.pn{max-width:340px;overflow:hidden;text-overflow:ellipsis}
+dialog{border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);max-width:560px;width:calc(100% - 32px)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog input{width:100%;margin:6px 0 10px}
+dialog p{color:var(--text2);font-size:12.5px;margin:6px 0}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.kpi .v{font-size:22px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="title">Sales Dashboard</h1>
+      <div class="sub" id="status">Loading…</div>
+    </div>
+    <div class="btns">
+      <button id="refresh" title="Reload data from the sheet">↻ Refresh</button>
+      <button id="settings">⚙ Data source</button>
+      <button id="theme" title="Toggle light / dark">◐ Theme</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="filters">
+    <label>Channel<select id="fChannel"></select></label>
+    <label>From<input type="date" id="fFrom"></label>
+    <label>To<input type="date" id="fTo"></label>
+    <button id="reset">Reset filters</button>
+  </div>
+
+  <section class="kpis" id="kpis"></section>
+  <section class="target" id="target"></section>
+
+  <section class="grid">
+    <div class="card wide"><h2>Daily revenue</h2><p class="hint" id="hDaily"></p><div class="cv"><canvas id="cDaily" role="img" aria-label="Daily revenue bar chart"></canvas></div></div>
+    <div class="card"><h2>Cumulative revenue vs target pace</h2><p class="hint">Current month, all channels</p><div class="cv"><canvas id="cCum" role="img" aria-label="Cumulative revenue versus target pace"></canvas></div></div>
+    <div class="card"><h2>Revenue by channel</h2><p class="hint">Share of sales in the selected period</p><div class="cv"><canvas id="cChannel" role="img" aria-label="Revenue by channel"></canvas></div></div>
+    <div class="card"><h2>Top states</h2><p class="hint">By revenue, top 10</p><div class="cv tall"><canvas id="cState" role="img" aria-label="Top states by revenue"></canvas></div></div>
+    <div class="card"><h2>Top products</h2><p class="hint">By revenue, top 10</p><div class="cv tall"><canvas id="cProd" role="img" aria-label="Top products by revenue"></canvas></div></div>
+    <div class="card"><h2>Courier partners</h2><p class="hint">Order lines shipped</p><div class="cv"><canvas id="cCourier" role="img" aria-label="Order lines by courier"></canvas></div></div>
+    <div class="card"><h2>Units per day</h2><p class="hint">Total quantity ordered</p><div class="cv"><canvas id="cUnits" role="img" aria-label="Units per day"></canvas></div></div>
+  </section>
+
+  <section class="card tablecard">
+    <div class="tbar"><h2 style="margin:0">Orders <span class="sub" id="tCount"></span></h2><input id="q" type="search" placeholder="Search product, state, order ID…" aria-label="Search orders"></div>
+    <div class="tw"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+  </section>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog">
+    <h2 style="margin-top:0">Data source</h2>
+    <p>Paste your Google Sheet <b>CSV link</b> (Publish to web → CSV, or a shared sheet link with the tab's <code>gid</code>). Saved in this browser only. To make it permanent for everyone, set <code>CSV_URL</code> in <code>config.js</code>.</p>
+    <input id="urlIn" type="url" placeholder="https://docs.google.com/spreadsheets/d/e/…/pub?gid=0&amp;single=true&amp;output=csv">
+    <div class="btns" style="justify-content:flex-end">
+      <button value="clear" id="urlClear">Use default</button>
+      <button value="cancel">Cancel</button>
+      <button value="ok" id="urlSave" style="border-color:var(--accent)">Save &amp; load</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>window.DASHBOARD_CONFIG={CSV_URL:"https://docs.google.com/spreadsheets/d/e/2PACX-1vSsYosMnqwbAamu4r_NOi5ph6op1UYy9j-8_FaDInhxMYwwC_qD0vue7qXf9QEPy9cfxqyYuVrlAdBN/pub?gid=273167029&single=true&output=csv",TITLE:"Sales Dashboard",CURRENCY:"₹",REFRESH_MINUTES:5,DATE_ORDER:"dmy",REVENUE_TARGET:0,UNITS_TARGET:0};</script>
+<script>
+(() => {
+const CFG = Object.assign({CSV_URL:"",TITLE:"Sales Dashboard",CURRENCY:"₹",REFRESH_MINUTES:5,DATE_ORDER:"dmy",REVENUE_TARGET:0,UNITS_TARGET:0}, window.DASHBOARD_CONFIG||{});
+const SAMPLE = "data/sample.csv";
+const $ = id => document.getElementById(id);
+const ls = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+document.title = CFG.TITLE; $("title").textContent = CFG.TITLE;
+
+/* ---------- helpers ---------- */
+const MON = {jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+const dkey = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function parseDate(s){
+  if(s==null) return null; s=String(s).trim(); if(!s) return null; let m;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return new Date(+m[1],m[2]-1,+m[3]);
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){
+    let a=+m[1],b=+m[2],y=+m[3]; if(y<100)y+=2000;
+    let dd=a,mm=b; if(CFG.DATE_ORDER==="mdy"){dd=b;mm=a}
+    if(mm>12&&dd<=12){[dd,mm]=[mm,dd]}
+    return new Date(y,mm-1,dd);
+  }
+  if((m=s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[a-z]*[\s\-,]+(\d{2,4})/))){let y=+m[3];if(y<100)y+=2000;return new Date(y,MON[m[2].toLowerCase()],+m[1])}
+  if((m=s.match(/^([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+(\d{4})/))) return new Date(+m[3],MON[m[1].toLowerCase()],+m[2]);
+  if(/^\d{5}$/.test(s)) return new Date(Math.round((+s-25569)*86400000)+new Date().getTimezoneOffset()*60000);
+  const t=Date.parse(s); return isNaN(t)?null:new Date(t);
+}
+const num = v => { if(v==null) return 0; const n=parseFloat(String(v).replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; };
+const inr = n => CFG.CURRENCY+Math.round(n).toLocaleString("en-IN");
+function inrC(n){const a=Math.abs(n),s=n<0?"-":"";
+  if(a>=1e7) return s+CFG.CURRENCY+(a/1e7).toFixed(2)+"Cr";
+  if(a>=1e5) return s+CFG.CURRENCY+(a/1e5).toFixed(2)+"L";
+  if(a>=1e3) return s+CFG.CURRENCY+(a/1e3).toFixed(1)+"k";
+  return s+CFG.CURRENCY+Math.round(a);}
+const nf = n => Math.round(n).toLocaleString("en-IN");
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const trunc = (s,n) => s.length>n? s.slice(0,n-1)+"…" : s;
+
+function normalizeUrl(u){
+  u=(u||"").trim(); if(!u) return "";
+  let m=u.match(/docs\.google\.com\/spreadsheets\/d\/([^\/]+)\/(edit|view)/);
+  if(m && !/\/d\/e\//.test(u)){ const g=(u.match(/gid=(\d+)/)||[])[1]; return `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv${g?"&gid="+g:""}`; }
+  return u;
+}
+
+/* ---------- data load ---------- */
+const COLS = {date:["order date","date"],channel:["channel"],channel2:["channel 2","sub channel"],product:["product name","product"],
+  qty:["qty","quantity"],state:["location","state"],orderId:["order id","order-id"],amount:["total sale amount","sale amount","amount"],
+  courier:["courier partner","courier"],nlc:["nlc"]};
+let ROWS=[], sourceLabel="", loadedAt=null, usingSample=false;
+
+function buildRows(records){
+  if(!records.length) return [];
+  const keys=Object.keys(records[0]); const map={};
+  for(const [k,alts] of Object.entries(COLS)){ map[k]=keys.find(h=>alts.includes(h.trim().toLowerCase())); }
+  if(!map.date||!map.amount) throw new Error('Could not find "Order date" and "Total Sale Amount" columns. Is this the right tab?');
+  const out=[];
+  for(const r of records){
+    const d=parseDate(r[map.date]); if(!d) continue;
+    const g=k=>map[k]?String(r[map[k]]??"").trim():"";
+    out.push({d,day:dkey(d),channel:g("channel")||"Unknown",product:g("product")||"(blank)",qty:num(r[map.qty])||0,
+      state:(g("state")||"Unknown").toUpperCase(),orderId:g("orderId"),amount:num(r[map.amount]),courier:g("courier")||"Unknown",nlc:num(r[map.nlc])});
+  }
+  return out;
+}
+async function fetchCsv(url){
+  const sep=url.includes("?")?"&":"?";
+  const res=await fetch(url+sep+"_="+Date.now(),{cache:"no-store"});
+  if(!res.ok) throw new Error("HTTP "+res.status);
+  const text=await res.text();
+  if(/^\s*<(!doctype|html)/i.test(text)) throw new Error("The link returned a web page, not CSV - the sheet is probably not published/shared.");
+  const p=Papa.parse(text,{header:true,skipEmptyLines:true});
+  return buildRows(p.data);
+}
+async function load(){
+  const url=normalizeUrl(ls.get("csvUrl")||CFG.CSV_URL);
+  $("status").textContent="Loading…"; showBanner("");
+  try{
+    if(url){ ROWS=await fetchCsv(url); usingSample=false; sourceLabel="Google Sheet"; }
+    else { ROWS=await fetchCsv(SAMPLE); usingSample=true; sourceLabel="Sample data"; showBanner("Showing bundled <b>sample data</b>. Click <b>⚙ Data source</b> and paste your Google Sheet CSV link to go live.",false); }
+  }catch(e){
+    if(url){ try{ ROWS=await fetchCsv(SAMPLE); usingSample=true; sourceLabel="Sample data (fallback)"; }catch(e2){ROWS=[]}
+      showBanner("Couldn't load your sheet: <b>"+esc(e.message)+"</b>. Showing sample data instead. Check that the sheet is published to the web (or shared as 'Anyone with the link') and that the link is the CSV for the order tab.",true);
+    } else { ROWS=[]; showBanner("Failed to load data: "+esc(e.message),true); }
+  }
+  loadedAt=new Date(); setupFilters(); render();
+}
+function showBanner(html,err){const b=$("banner");b.className="banner"+(html?" show":"")+(err?" err":"");b.innerHTML=html;}
+
+/* ---------- filters ---------- */
+function setupFilters(){
+  const cur=$("fChannel").value; const chans=[...new Set(ROWS.map(r=>r.channel))].sort();
+  $("fChannel").innerHTML='<option value="">All channels</option>'+chans.map(c=>`<option>${esc(c)}</option>`).join("");
+  if(chans.includes(cur)) $("fChannel").value=cur;
+  const days=ROWS.map(r=>r.day).sort();
+  if(days.length){ $("fFrom").min=$("fTo").min=days[0]; $("fFrom").max=$("fTo").max=days[days.length-1]; }
+}
+const CHANNEL_ORDER=()=>[...new Set(ROWS.map(r=>r.channel))].sort((a,b)=>ROWS.filter(r=>r.channel===b).reduce((s,r)=>s+r.amount,0)-ROWS.filter(r=>r.channel===a).reduce((s,r)=>s+r.amount,0));
+function filtered(){
+  const c=$("fChannel").value,f=$("fFrom").value,t=$("fTo").value;
+  return ROWS.filter(r=>(!c||r.channel===c)&&(!f||r.day>=f)&&(!t||r.day<=t));
+}
+const agg=(rows,keyFn,valFn)=>{const m=new Map();for(const r of rows){const k=keyFn(r);m.set(k,(m.get(k)||0)+valFn(r))}return [...m.entries()].sort((a,b)=>b[1]-a[1])};
+
+/* ---------- charts ---------- */
+const charts={};
+function baseOpts(){
+  const text2=cssv("--text2"),grid=cssv("--grid");
+  Chart.defaults.font.family=getComputedStyle(document.body).fontFamily; Chart.defaults.font.size=11.5; Chart.defaults.color=text2;
+  return {responsive:true,maintainAspectRatio:false,animation:{duration:250},
+    plugins:{legend:{display:false},tooltip:{backgroundColor:cssv("--surface"),titleColor:cssv("--text"),bodyColor:cssv("--text"),borderColor:cssv("--border"),borderWidth:1,padding:10,displayColors:true,boxPadding:4}},
+    scales:{x:{grid:{display:false},border:{color:grid},ticks:{color:text2}},y:{grid:{color:grid},border:{display:false},ticks:{color:text2},beginAtZero:true}}};
+}
+function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart($(id),cfg); }
+const lblDay=k=>{const [y,m,d]=k.split("-");return d+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][+m-1]};
+function allDays(from,to){const out=[];const d=new Date(from);while(d<=to){out.push(dkey(d));d.setDate(d.getDate()+1)}return out}
+
+function hbar(id,entries,color,fmtVal,extraTip){
+  const o=baseOpts();
+  const labels=entries.map(e=>trunc(e[0],34));
+  mk(id,{type:"bar",data:{labels,datasets:[{data:entries.map(e=>e[1]),backgroundColor:Array.isArray(color)?color:color,borderRadius:4,borderSkipped:"start",maxBarThickness:18}]},
+    options:{...o,indexAxis:"y",scales:{x:{grid:{color:cssv("--grid")},border:{display:false},ticks:{color:cssv("--text2"),callback:v=>fmtVal(v)},beginAtZero:true},y:{grid:{display:false},border:{color:cssv("--grid")},ticks:{color:cssv("--text2")}}},
+      plugins:{...o.plugins,tooltip:{...o.plugins.tooltip,callbacks:{title:i=>entries[i[0].dataIndex][0],label:i=>" "+fmtVal(i.raw)+(extraTip?extraTip(entries[i.dataIndex]):"")}}}}});
+}
+
+/* ---------- render ---------- */
+function render(){
+  const rows=filtered();
+  const rev=rows.reduce((s,r)=>s+r.amount,0), units=rows.reduce((s,r)=>s+r.qty,0);
+  const orders=new Set(rows.map(r=>r.orderId||Math.random())).size;
+  const days=new Set(rows.map(r=>r.day)).size;
+  const nlcRows=rows.filter(r=>r.nlc>0); const nlcRev=nlcRows.reduce((s,r)=>s+r.amount,0), nlcCost=nlcRows.reduce((s,r)=>s+r.nlc*r.qty,0);
+  const margin=nlcRev?(nlcRev-nlcCost)/nlcRev:null;
+  const topCh=agg(rows,r=>r.channel,r=>r.amount)[0];
+
+  $("status").textContent=`${sourceLabel} · ${nf(rows.length)} of ${nf(ROWS.length)} order lines · updated ${loadedAt.toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}`;
+  $("kpis").innerHTML=[
+    ["Revenue",inrC(rev),inr(rev)],
+    ["Orders",nf(orders),nf(rows.length)+" order lines"],
+    ["Units sold",nf(units),days?nf(units/days)+" per active day":""],
+    ["Avg order value",orders?inr(rev/orders):"–","revenue ÷ orders"],
+    ["Margin over NLC",margin==null?"–":(margin*100).toFixed(1)+"%","before fees · rows with NLC>0"],
+    ["Top channel",topCh?esc(topCh[0]):"–",topCh&&rev?Math.round(topCh[1]/rev*100)+"% of revenue":""]
+  ].map(k=>`<div class="card kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="n">${k[2]}</div></div>`).join("");
+
+  renderTarget();
+  const chOrder=CHANNEL_ORDER(); const chColor=c=>cssv("--s"+(Math.min(chOrder.indexOf(c),5)+1));
+
+  // daily revenue + units
+  if(rows.length){
+    const dk=rows.map(r=>r.day).sort(); const span=allDays(new Date(dk[0]+"T00:00:00"),new Date(dk[dk.length-1]+"T00:00:00"));
+    const rd=new Map(),ud=new Map(); rows.forEach(r=>{rd.set(r.day,(rd.get(r.day)||0)+r.amount);ud.set(r.day,(ud.get(r.day)||0)+r.qty)});
+    $("hDaily").textContent="Gaps are days with no orders in the sheet";
+    const o=baseOpts(); const lab=span.map(lblDay);
+    mk("cDaily",{type:"bar",data:{labels:lab,datasets:[{label:"Revenue",data:span.map(d=>rd.get(d)||0),backgroundColor:cssv("--s1"),borderRadius:4,borderSkipped:"start",maxBarThickness:28}]},
+      options:{...o,scales:{...o.scales,y:{...o.scales.y,ticks:{color:cssv("--text2"),callback:v=>inrC(v)}}},plugins:{...o.plugins,tooltip:{...o.plugins.tooltip,callbacks:{label:i=>" Revenue "+inr(i.raw)}}}}});
+    mk("cUnits",{type:"bar",data:{labels:lab,datasets:[{label:"Units",data:span.map(d=>ud.get(d)||0),backgroundColor:cssv("--s1"),borderRadius:4,borderSkipped:"start",maxBarThickness:22}]},
+      options:{...o,plugins:{...o.plugins,tooltip:{...o.plugins.tooltip,callbacks:{label:i=>" "+nf(i.raw)+" units"}}}}});
+  } else { ["cDaily","cUnits"].forEach(i=>charts[i]&&charts[i].destroy()); }
+
+  // channel
+  const ch=agg(rows,r=>r.channel,r=>r.amount);
+  hbar("cChannel",ch,ch.map(e=>chColor(e[0])),inrC,e=>rev?` (${Math.round(e[1]/rev*100)}%)`:"");
+  // states
+  hbar("cState",agg(rows,r=>r.state,r=>r.amount).slice(0,10),cssv("--s1"),inrC,e=>rev?` (${Math.round(e[1]/rev*100)}%)`:"");
+  // products
+  hbar("cProd",agg(rows,r=>r.product,r=>r.amount).slice(0,10),cssv("--s1"),inrC);
+  // courier
+  hbar("cCourier",agg(rows,r=>r.courier,()=>1).slice(0,8),cssv("--s1"),nf);
+
+  renderTable(rows);
+}
+
+function renderTarget(){
+  const el=$("target"); el.innerHTML="";
+  if(!ROWS.length||(!CFG.REVENUE_TARGET&&!CFG.UNITS_TARGET)){charts.cCum&&charts.cCum.destroy();return}
+  const last=new Date(Math.max(...ROWS.map(r=>r.d)));
+  const y=last.getFullYear(),m=last.getMonth(),dim=new Date(y,m+1,0).getDate(),el_=last.getDate();
+  const mrows=ROWS.filter(r=>r.d.getFullYear()===y&&r.d.getMonth()===m);
+  const mon=last.toLocaleString("en-IN",{month:"long",year:"numeric"});
+  const blocks=[];
+  const mk_=(title,val,target,fmt)=>{
+    const pct=Math.min(val/target,1)*100, drr=val/el_, proj=drr*dim, need=Math.max(target-val,0)/Math.max(dim-el_,1);
+    const onTrack=proj>=target; 
+    return `<div class="card"><h3>${title} · ${mon}</h3>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px"><span style="font-size:22px;font-weight:650">${fmt(val)}</span><span class="sub">of ${fmt(target)} · ${(val/target*100).toFixed(1)}%</span></div>
+      <div class="bar" role="progressbar" aria-valuenow="${pct.toFixed(0)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+      <div class="tmeta"><span>Daily run rate <b>${fmt(drr)}</b></span><span>Projected <b style="color:${onTrack?"var(--good)":"var(--warn)"}">${fmt(proj)}</b> ${onTrack?"✓ on track":"▲ behind"}</span><span>Needed/day <b>${fmt(need)}</b></span></div></div>`;
+  };
+  if(CFG.REVENUE_TARGET) blocks.push(mk_("Revenue target",mrows.reduce((s,r)=>s+r.amount,0),CFG.REVENUE_TARGET,inrC));
+  if(CFG.UNITS_TARGET) blocks.push(mk_("Units target",mrows.reduce((s,r)=>s+r.qty,0),CFG.UNITS_TARGET,nf));
+  el.innerHTML=blocks.join("");
+
+  if(CFG.REVENUE_TARGET){
+    const span=Array.from({length:dim},(_,i)=>dkey(new Date(y,m,i+1)));
+    const rd=new Map(); mrows.forEach(r=>rd.set(r.day,(rd.get(r.day)||0)+r.amount));
+    let c=0; const actual=span.map((d,i)=>{ if(i+1>el_) return null; c+=rd.get(d)||0; return c; });
+    const pace=span.map((_,i)=>CFG.REVENUE_TARGET/dim*(i+1));
+    const o=baseOpts();
+    mk("cCum",{type:"line",data:{labels:span.map(lblDay),datasets:[
+      {label:"Actual",data:actual,borderColor:cssv("--s1"),backgroundColor:cssv("--s1"),borderWidth:2,pointRadius:0,pointHoverRadius:5,tension:.15},
+      {label:"Target pace",data:pace,borderColor:cssv("--ref"),borderDash:[5,4],borderWidth:2,pointRadius:0,pointHoverRadius:4}]},
+      options:{...o,interaction:{mode:"index",intersect:false},plugins:{...o.plugins,legend:{display:true,labels:{color:cssv("--text2"),usePointStyle:true,boxWidth:8}},tooltip:{...o.plugins.tooltip,callbacks:{label:i=>" "+i.dataset.label+" "+inr(i.raw)}}},
+        scales:{...o.scales,x:{...o.scales.x,ticks:{color:cssv("--text2"),maxTicksLimit:8}},y:{...o.scales.y,ticks:{color:cssv("--text2"),callback:v=>inrC(v)}}}}});
+  } else charts.cCum&&charts.cCum.destroy();
+}
+
+/* ---------- table ---------- */
+let sortKey="d",sortDir=-1;
+const TCOLS=[["d","Date"],["channel","Channel"],["product","Product"],["qty","Qty","num"],["amount","Amount","num"],["state","State"],["courier","Courier"],["orderId","Order ID"]];
+function renderTable(rows){
+  const q=$("q").value.trim().toLowerCase();
+  let r=q?rows.filter(x=>(x.product+" "+x.state+" "+x.orderId+" "+x.channel+" "+x.courier).toLowerCase().includes(q)):rows.slice();
+  r.sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (x>y?1:x<y?-1:0)*sortDir});
+  $("tCount").textContent=`· ${nf(r.length)} rows${r.length>300?" (first 300 shown)":""}`;
+  $("thead").innerHTML="<tr>"+TCOLS.map(c=>`<th class="${c[2]||""}" data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")+"</tr>";
+  $("tbody").innerHTML=r.slice(0,300).map(x=>`<tr><td>${x.day}</td><td>${esc(x.channel)}</td><td class="pn" title="${esc(x.product)}">${esc(x.product)}</td><td class="num">${x.qty}</td><td class="num">${inr(x.amount)}</td><td>${esc(x.state)}</td><td>${esc(x.courier)}</td><td>${esc(x.orderId)}</td></tr>`).join("");
+}
+$("thead").addEventListener("click",e=>{const k=e.target.closest("th")?.dataset.k;if(!k)return;sortDir=sortKey===k?-sortDir:-1;sortKey=k;renderTable(filtered())});
+$("q").addEventListener("input",()=>renderTable(filtered()));
+
+/* ---------- wiring ---------- */
+["fChannel","fFrom","fTo"].forEach(i=>$(i).addEventListener("change",render));
+$("reset").onclick=()=>{$("fChannel").value="";$("fFrom").value="";$("fTo").value="";$("q").value="";render()};
+$("refresh").onclick=load;
+$("theme").onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const n=cur==="dark"?"light":"dark";document.documentElement.dataset.theme=n;ls.set("theme",n);if(ROWS.length)render()};
+if(ls.get("theme")) document.documentElement.dataset.theme=ls.get("theme");
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>ROWS.length&&render());
+$("settings").onclick=()=>{$("urlIn").value=ls.get("csvUrl")||CFG.CSV_URL||"";$("dlg").showModal()};
+$("dlg").addEventListener("close",()=>{const v=$("dlg").returnValue;
+  if(v==="ok"){ls.set("csvUrl",$("urlIn").value.trim()||null);load()} else if(v==="clear"){ls.set("csvUrl",null);load()}});
+const qp=new URLSearchParams(location.search).get("csv"); if(qp) ls.set("csvUrl",qp);
+if(CFG.REFRESH_MINUTES>0) setInterval(load,CFG.REFRESH_MINUTES*60000);
+load();
+})();
+</script>
+</body>
+</html>
